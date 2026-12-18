@@ -1,0 +1,111 @@
+{
+  "info": {
+    "name": "Orphanage Meals API",
+    "description": "Public donations API (Step 2). Run 'Create donation' first: it stores reference and donationId for the other requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:5000" },
+    { "key": "reference", "value": "" },
+    { "key": "donationId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/health" }
+    },
+    {
+      "name": "Create donation (Orange Money)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('reference', body.reference);",
+              "pm.collectionVariables.set('donationId', body.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/donations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 2000,\n  \"method\": \"orange\",\n  \"phone\": \"+237 677 12 34 56\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Create donation (PayPal, no phone)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/donations",
+        "body": { "mode": "raw", "raw": "{\n  \"amount\": 10000,\n  \"method\": \"paypal\"\n}" }
+      }
+    },
+    {
+      "name": "Create donation (invalid: 400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/donations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 50,\n  \"method\": \"wave\",\n  \"phone\": \"12345\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Set donor name before payment (409)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/donations/{{donationId}}/donor",
+        "body": { "mode": "raw", "raw": "{\n  \"donor_name\": \"Aïssatou Bello\"\n}" }
+      }
+    },
+    {
+      "name": "Simulate payment",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/donations/{{reference}}/simulate-pay"
+      }
+    },
+    {
+      "name": "Set donor name",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/donations/{{donationId}}/donor",
+        "body": { "mode": "raw", "raw": "{\n  \"donor_name\": \"Aïssatou Bello\"\n}" }
+      }
+    },
+    {
+      "name": "Stay anonymous",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/donations/{{donationId}}/donor",
+        "body": { "mode": "raw", "raw": "{\n  \"is_anonymous\": true\n}" }
+      }
+    },
+    {
+      "name": "List donations (first page)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/donations?limit=20" }
+    },
+    {
+      "name": "List donations (next page)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/donations?limit=20&before=10" }
+    },
+    {
+      "name": "Today's stats",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/stats/today" }
+    }
+  ]
+}
