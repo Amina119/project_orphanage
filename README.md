@@ -188,14 +188,62 @@ Import [`backend/api_collection.json`](backend/api_collection.json) into Postman
 Thunder Client. Run "Create donation" first: it saves the `reference` and `id`
 for the other requests.
 
-## Frontend
+## Frontend (Flutter Web + Android)
+
+Start the backend first (see above). Then:
 
 ```powershell
 cd frontend_orphanage
 flutter pub get
-flutter run -d chrome
 ```
 
-For Android, start an emulator first, then run `flutter run`.
+### Chrome
 
-Run the tests with `flutter test`.
+```powershell
+flutter run -d chrome --web-port 3000
+```
+
+Use port 3000: the API only accepts browser requests from the origins
+listed in `CORS_ORIGINS` (`backend/.env`), which includes `http://localhost:3000`.
+The home page shows **Statut de l'API : Connecté** when the app reaches the API.
+
+### Android emulator
+
+Start an emulator (Android Studio → Device Manager), then:
+
+```powershell
+flutter run
+```
+
+On the emulator, `localhost` means the emulator itself. The app automatically
+uses `http://10.0.2.2:5000`, which is the emulator's address for your computer.
+Plain HTTP is allowed for local addresses in debug builds only
+(`android/app/src/debug/res/xml/network_security_config.xml`).
+
+### Another API address
+
+```powershell
+flutter run -d chrome --web-port 3000 --dart-define=API_BASE_URL=http://192.168.1.20:5000
+```
+
+Use this for a real phone on the same Wi-Fi (your computer's IP), or for the production API.
+
+### Checks
+
+```powershell
+flutter analyze
+flutter test
+```
+
+### Folder structure (`frontend_orphanage/lib/`)
+
+| Folder | Contents |
+|---|---|
+| `main.dart`, `app.dart` | Startup, theme, routes (`/`, `/donate`, `/admin`, 404 page) |
+| `core/` | Shared building blocks: config (API URL), theme (colours, fonts), French texts, formatters, responsive helpers, `ApiClient` |
+| `features/<feature>/data/` | Models (`fromJson`), repository (API calls), Riverpod providers |
+| `features/<feature>/presentation/` | Pages and widgets for that feature |
+| `shared/widgets/` | Widgets used by every page: header, footer, `PageShell`, buttons, loading and error views |
+
+Data flows in one direction: **widget → provider → repository → ApiClient → Flask API**.
+Colours, texts and URLs are only defined in `core/`.
