@@ -25,22 +25,30 @@ class AppHeader extends StatelessWidget {
       child: SizedBox(
         height: height,
         child: ContentWidth(
+          // Five menu links + the button need desktop width: tablets get
+          // the hamburger menu too.
           child: ResponsiveBuilder(
-            mobile: (context) => Row(
-              children: [
-                const Expanded(child: _Logo()),
-                IconButton(
-                  tooltip: AppStrings.openMenu,
-                  icon: const Icon(Icons.menu, color: AppColors.brown),
-                  onPressed: () => Scaffold.of(context).openEndDrawer(),
-                ),
-              ],
-            ),
+            mobile: _compact,
+            tablet: _compact,
             desktop: (context) => Row(
               children: [
                 const _Logo(),
-                const Spacer(),
-                for (final item in mainNavItems) _NavLink(item),
+                const SizedBox(width: 16),
+                // The links shrink slightly instead of overflowing on
+                // narrow desktop windows.
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        children: [
+                          for (final item in mainNavItems) _NavLink(item),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
                 const SizedBox(width: 16),
                 PrimaryButton(
                   label: AppStrings.donateButton,
@@ -53,6 +61,17 @@ class AppHeader extends StatelessWidget {
       ),
     );
   }
+
+  static Widget _compact(BuildContext context) => Row(
+    children: [
+      const Expanded(child: _Logo()),
+      IconButton(
+        tooltip: AppStrings.openMenu,
+        icon: const Icon(Icons.menu, color: AppColors.brown),
+        onPressed: () => Scaffold.of(context).openEndDrawer(),
+      ),
+    ],
+  );
 }
 
 class _Logo extends StatelessWidget {
@@ -129,8 +148,10 @@ class AppDrawer extends StatelessWidget {
             const SizedBox(height: 24),
             for (final item in mainNavItems)
               ListTile(
-                title: Text(item.label.toUpperCase(),
-                    style: AppTextStyles.navItem),
+                title: Text(
+                  item.label.toUpperCase(),
+                  style: AppTextStyles.navItem,
+                ),
                 onTap: () => goTo(item.path),
               ),
             const SizedBox(height: 24),

@@ -5,8 +5,9 @@ import 'package:flutter/foundation.dart';
 /// Override the API URL with:
 ///   flutter run --dart-define=API_BASE_URL=https://api.example.com
 abstract final class AppConfig {
-  static const String _apiBaseUrlOverride =
-      String.fromEnvironment('API_BASE_URL');
+  static const String _apiBaseUrlOverride = String.fromEnvironment(
+    'API_BASE_URL',
+  );
 
   /// Base URL of the Flask API, without a trailing slash.
   ///

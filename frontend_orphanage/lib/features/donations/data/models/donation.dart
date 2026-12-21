@@ -13,9 +13,9 @@ enum PaymentMethod {
   final bool requiresPhone;
 
   static PaymentMethod fromApi(String value) => PaymentMethod.values.firstWhere(
-        (m) => m.apiValue == value,
-        orElse: () => throw FormatException('Unknown payment method: $value'),
-      );
+    (m) => m.apiValue == value,
+    orElse: () => throw FormatException('Unknown payment method: $value'),
+  );
 }
 
 /// A confirmed donation as shown on the public list
@@ -49,17 +49,19 @@ class Donation {
       displayName: json['display_name'] as String,
       amount: (json['amount'] as num).toInt(),
       method: PaymentMethod.fromApi(json['method'] as String),
-      confirmedAt: confirmedAt == null ? null : DateTime.parse(confirmedAt).toUtc(),
+      confirmedAt: confirmedAt == null
+          ? null
+          : DateTime.parse(confirmedAt).toUtc(),
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'display_name': displayName,
-        'amount': amount,
-        'method': method.apiValue,
-        'confirmed_at': confirmedAt?.toUtc().toIso8601String(),
-      };
+    'id': id,
+    'display_name': displayName,
+    'amount': amount,
+    'method': method.apiValue,
+    'confirmed_at': confirmedAt?.toUtc().toIso8601String(),
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -87,11 +89,11 @@ class DonationPage {
   bool get hasMore => nextBefore != null;
 
   factory DonationPage.fromJson(Map<String, dynamic> json) => DonationPage(
-        items: (json['items'] as List<dynamic>)
-            .map((e) => Donation.fromJson(e as Map<String, dynamic>))
-            .toList(growable: false),
-        nextBefore: (json['next_before'] as num?)?.toInt(),
-      );
+    items: (json['items'] as List<dynamic>)
+        .map((e) => Donation.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false),
+    nextBefore: (json['next_before'] as num?)?.toInt(),
+  );
 }
 
 /// Server answer for create / simulate-pay: `{id, reference, status}`.
@@ -113,12 +115,16 @@ class DonationReceipt {
 
   bool get isConfirmed => status == 'confirmed';
 
-  factory DonationReceipt.fromJson(Map<String, dynamic> json) => DonationReceipt(
+  factory DonationReceipt.fromJson(Map<String, dynamic> json) =>
+      DonationReceipt(
         id: (json['id'] as num).toInt(),
         reference: json['reference'] as String,
         status: json['status'] as String,
       );
 
-  Map<String, dynamic> toJson() =>
-      {'id': id, 'reference': reference, 'status': status};
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'reference': reference,
+    'status': status,
+  };
 }

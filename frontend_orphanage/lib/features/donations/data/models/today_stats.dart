@@ -27,18 +27,18 @@ class TodayStats {
   bool get goalReached => dailyGoal > 0 && totalAmount >= dailyGoal;
 
   factory TodayStats.fromJson(Map<String, dynamic> json) => TodayStats(
-        date: DateTime.parse(json['date'] as String),
-        totalAmount: (json['total_amount'] as num).toInt(),
-        donorCount: (json['donor_count'] as num).toInt(),
-        dailyGoal: (json['daily_goal'] as num).toInt(),
-      );
+    date: DateTime.parse(json['date'] as String),
+    totalAmount: (json['total_amount'] as num).toInt(),
+    donorCount: (json['donor_count'] as num).toInt(),
+    dailyGoal: (json['daily_goal'] as num).toInt(),
+  );
 
   Map<String, dynamic> toJson() => {
-        'date': _isoDate(date),
-        'total_amount': totalAmount,
-        'donor_count': donorCount,
-        'daily_goal': dailyGoal,
-      };
+    'date': _isoDate(date),
+    'total_amount': totalAmount,
+    'donor_count': donorCount,
+    'daily_goal': dailyGoal,
+  };
 
   static String _isoDate(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-'

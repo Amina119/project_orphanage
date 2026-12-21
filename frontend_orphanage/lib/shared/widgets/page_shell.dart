@@ -20,20 +20,19 @@ class PageShell extends StatelessWidget {
         children: [
           const AppHeader(),
           Expanded(
-            child: CustomScrollView(
-              slivers: [
-                SliverFillRemaining(
-                  hasScrollBody: false,
+            child: LayoutBuilder(
+              builder: (context, viewport) => SingleChildScrollView(
+                // At least as tall as the visible area, so that
+                // spaceBetween pushes the footer to the bottom.
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: viewport.maxHeight),
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      child,
-                      const Spacer(),
-                      const AppFooter(),
-                    ],
+                    children: [child, const AppFooter()],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ],

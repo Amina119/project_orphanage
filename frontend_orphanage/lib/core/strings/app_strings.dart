@@ -44,8 +44,7 @@ abstract final class AppStrings {
       'Le serveur met trop de temps à répondre. Vérifiez votre connexion.';
   static const String errorNoConnection =
       'Impossible de joindre le serveur. Vérifiez votre connexion internet.';
-  static const String errorInvalidResponse =
-      'Réponse inattendue du serveur.';
+  static const String errorInvalidResponse = 'Réponse inattendue du serveur.';
   static const String errorUnknown = 'Une erreur est survenue.';
 
   // Footer

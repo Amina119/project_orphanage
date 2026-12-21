@@ -22,7 +22,9 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final align = centered ? CrossAxisAlignment.center : CrossAxisAlignment.start;
+    final align = centered
+        ? CrossAxisAlignment.center
+        : CrossAxisAlignment.start;
     return Column(
       crossAxisAlignment: align,
       children: [

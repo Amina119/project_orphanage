@@ -39,13 +39,10 @@ class ApiException implements Exception {
 /// Thin wrapper around `http`: base URL, JSON encoding/decoding, timeouts,
 /// and conversion of every error into an [ApiException].
 class ApiClient {
-  ApiClient({
-    http.Client? httpClient,
-    String? baseUrl,
-    Duration? timeout,
-  })  : _http = httpClient ?? http.Client(),
-        _baseUrl = baseUrl ?? AppConfig.apiBaseUrl,
-        _timeout = timeout ?? AppConfig.requestTimeout;
+  ApiClient({http.Client? httpClient, String? baseUrl, Duration? timeout})
+    : _http = httpClient ?? http.Client(),
+      _baseUrl = baseUrl ?? AppConfig.apiBaseUrl,
+      _timeout = timeout ?? AppConfig.requestTimeout;
 
   final http.Client _http;
   final String _baseUrl;
@@ -56,10 +53,7 @@ class ApiClient {
     'Accept': 'application/json',
   };
 
-  Future<Map<String, dynamic>> get(
-    String path, {
-    Map<String, String>? query,
-  }) =>
+  Future<Map<String, dynamic>> get(String path, {Map<String, String>? query}) =>
       _send('GET', path, query: query);
 
   Future<Map<String, dynamic>> post(String path, {Object? body}) =>
@@ -76,9 +70,9 @@ class ApiClient {
     Map<String, String>? query,
     Object? body,
   }) async {
-    final uri = Uri.parse('$_baseUrl$path').replace(
-      queryParameters: (query == null || query.isEmpty) ? null : query,
-    );
+    final uri = Uri.parse(
+      '$_baseUrl$path',
+    ).replace(queryParameters: (query == null || query.isEmpty) ? null : query);
     final request = http.Request(method, uri)..headers.addAll(_jsonHeaders);
     if (body != null) request.body = jsonEncode(body);
 

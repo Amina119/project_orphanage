@@ -24,11 +24,14 @@ class DonationRepository {
     required PaymentMethod method,
     String? phone,
   }) async {
-    final json = await _api.post('/api/donations', body: {
-      'amount': amount,
-      'method': method.apiValue,
-      if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
-    });
+    final json = await _api.post(
+      '/api/donations',
+      body: {
+        'amount': amount,
+        'method': method.apiValue,
+        if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+      },
+    );
     return DonationReceipt.fromJson(json);
   }
 
@@ -41,22 +44,24 @@ class DonationRepository {
   }
 
   /// `PATCH /api/donations/<id>/donor`: show [donorName] publicly.
-  Future<void> setDonorName(int donationId, String donorName) =>
-      _api.patch('/api/donations/$donationId/donor',
-          body: {'donor_name': donorName});
+  Future<void> setDonorName(int donationId, String donorName) => _api.patch(
+    '/api/donations/$donationId/donor',
+    body: {'donor_name': donorName},
+  );
 
   /// `PATCH /api/donations/<id>/donor`: stay anonymous.
-  Future<void> setAnonymous(int donationId) =>
-      _api.patch('/api/donations/$donationId/donor',
-          body: {'is_anonymous': true});
+  Future<void> setAnonymous(int donationId) => _api.patch(
+    '/api/donations/$donationId/donor',
+    body: {'is_anonymous': true},
+  );
 
   /// `GET /api/donations`: newest confirmed donations.
   /// Pass the previous page's `nextBefore` as [before] for the next page.
   Future<DonationPage> listDonations({int limit = 20, int? before}) async {
-    final json = await _api.get('/api/donations', query: {
-      'limit': '$limit',
-      if (before != null) 'before': '$before',
-    });
+    final json = await _api.get(
+      '/api/donations',
+      query: {'limit': '$limit', if (before != null) 'before': '$before'},
+    );
     return DonationPage.fromJson(json);
   }
 

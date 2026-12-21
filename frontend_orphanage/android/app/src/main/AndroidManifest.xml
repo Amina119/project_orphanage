@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The app calls the donations API over the network. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
-        android:label="frontend_orphanage"
+        android:label="Repas Solidaires"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

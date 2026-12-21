@@ -24,10 +24,10 @@ extension ResponsiveContext on BuildContext {
 
   /// Horizontal page padding for the current screen size.
   double get pagePadding => switch (screenSize) {
-        ScreenSize.mobile => 16,
-        ScreenSize.tablet => 32,
-        ScreenSize.desktop => 48,
-      };
+    ScreenSize.mobile => 16,
+    ScreenSize.tablet => 32,
+    ScreenSize.desktop => 48,
+  };
 }
 
 /// Builds a different layout per screen size, based on the space this
@@ -73,7 +73,9 @@ class ContentWidth extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: Breakpoints.maxContentWidth),
+        constraints: const BoxConstraints(
+          maxWidth: Breakpoints.maxContentWidth,
+        ),
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: context.pagePadding),
           child: child,

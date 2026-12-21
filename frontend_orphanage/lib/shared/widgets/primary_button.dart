@@ -36,11 +36,11 @@ class PrimaryButton extends StatelessWidget {
             ),
           )
         : icon == null
-            ? text
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [Icon(icon, size: 18), const SizedBox(width: 8), text],
-              );
+        ? text
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [Icon(icon, size: 18), const SizedBox(width: 8), text],
+          );
 
     final button = ElevatedButton(
       onPressed: isLoading ? null : onPressed,
