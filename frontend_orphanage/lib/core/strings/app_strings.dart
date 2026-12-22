@@ -54,8 +54,7 @@ abstract final class AppStrings {
       'Merci à chacun de nos donateurs, connus ou anonymes.';
   static const String seeMore = 'Voir plus';
   static const String noDonationsYet = 'Soyez le premier à donner !';
-  static const String loadMoreFailed =
-      'Impossible de charger plus de dons.';
+  static const String loadMoreFailed = 'Impossible de charger plus de dons.';
   static const String donorAvatarLabel = 'Donateur';
   static String donationTag(String amount) => 'Don | $amount';
   static String paidWith(String method) => 'Payé avec $method';

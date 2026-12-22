@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/router/app_routes.dart';
@@ -7,6 +8,7 @@ import 'core/strings/app_strings.dart';
 import 'core/theme/app_theme.dart';
 import 'features/admin/presentation/admin_login_page.dart';
 import 'features/donate/presentation/donate_page.dart';
+import 'features/home/data/home_providers.dart';
 import 'features/home/presentation/home_page.dart';
 import 'shared/widgets/not_found_page.dart';
 import 'shared/widgets/page_shell.dart';
@@ -18,7 +20,15 @@ GoRouter createRouter() => GoRouter(
   errorBuilder: (context, state) => const NotFoundPage(),
   routes: [
     ShellRoute(
-      builder: (context, state, child) => PageShell(child: child),
+      // The home page supports pull-to-refresh (donations + today's total).
+      builder: (context, state, child) => Consumer(
+        builder: (context, ref, _) => PageShell(
+          onRefresh: state.uri.path == AppRoutes.home
+              ? () => refreshHome(ref)
+              : null,
+          child: child,
+        ),
+      ),
       routes: [
         GoRoute(
           path: AppRoutes.home,

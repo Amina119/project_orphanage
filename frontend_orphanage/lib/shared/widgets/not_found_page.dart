@@ -16,6 +16,7 @@ class NotFoundPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PageShell(
+      withAnchors: false,
       child: ContentWidth(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 80),

@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../config/app_config.dart';
+import '../strings/app_strings.dart';
 
 /// Formatting helpers for French (Cameroon) display.
 ///
@@ -31,6 +32,18 @@ abstract final class Formatters {
   /// "14:05" in Cameroon time.
   static String formatTime(DateTime utc) =>
       DateFormat('HH:mm', 'fr_FR').format(toDouala(utc));
+
+  /// "à l'instant", "il y a 5 min", "il y a 2 h", "hier", "il y a 3 jours",
+  /// then the date ("21 déc. 2026") after a week.
+  /// [now] is injectable for tests.
+  static String formatRelative(DateTime utc, {DateTime? now}) {
+    final elapsed = (now ?? DateTime.now()).toUtc().difference(utc.toUtc());
+    if (elapsed.inMinutes < 1) return AppStrings.justNow;
+    if (elapsed.inHours < 1) return AppStrings.minutesAgo(elapsed.inMinutes);
+    if (elapsed.inDays < 1) return AppStrings.hoursAgo(elapsed.inHours);
+    if (elapsed.inDays < 7) return AppStrings.daysAgo(elapsed.inDays);
+    return DateFormat('d MMM y', 'fr_FR').format(toDouala(utc));
+  }
 }
 
 /// Shortcut used across the app: `formatFcfa(5000)`.

@@ -37,6 +37,19 @@ void main() {
       expect(Formatters.formatDateTime(utc), contains('2027'));
     });
 
+    test('formatRelative', () {
+      final now = DateTime.utc(2026, 12, 22, 12);
+      String ago(Duration d) =>
+          Formatters.formatRelative(now.subtract(d), now: now);
+
+      expect(ago(const Duration(seconds: 20)), "à l'instant");
+      expect(ago(const Duration(minutes: 5)), 'il y a 5 min');
+      expect(ago(const Duration(hours: 2)), 'il y a 2 h');
+      expect(ago(const Duration(days: 1)), 'hier');
+      expect(ago(const Duration(days: 3)), 'il y a 3 jours');
+      expect(ago(const Duration(days: 10)), '12 déc. 2026');
+    });
+
     test('formatDate uses French month names', () {
       expect(Formatters.formatDate(DateTime(2026, 12, 21)), '21 décembre 2026');
     });

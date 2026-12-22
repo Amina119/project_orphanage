@@ -1,67 +1,41 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/network/api_client.dart';
-import '../../../core/strings/app_strings.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
-import '../../../shared/widgets/placeholder_section.dart';
-import '../../donations/data/donation_providers.dart';
+import '../../../core/router/section_anchors.dart';
+import '../../../core/utils/responsive.dart';
+import 'widgets/hero_section.dart';
+import 'widgets/latest_donations_section.dart';
+import 'widgets/payment_methods_band.dart';
+import 'widgets/recent_actions_section.dart';
+import 'widgets/today_total_section.dart';
 
-/// Home page (placeholder). Real sections arrive in Step 4.
+/// Home page: hero, payment methods, latest donations, today's total,
+/// recent actions. Header and footer come from PageShell.
+///
+/// Pull-to-refresh is wired in app.dart (PageShell.onRefresh).
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
+  /// How far the payment band rises over the hero on wide screens.
+  static const double bandOverlap = 72;
+
   @override
   Widget build(BuildContext context) {
-    return const PlaceholderSection(
-      title: AppStrings.homeTitle,
-      subtitle: AppStrings.appTagline,
-      extra: ApiStatusLine(),
-    );
-  }
-}
+    final overlap = context.isMobile ? 0.0 : bandOverlap;
 
-/// "Statut de l'API : Connecté", proving the app reaches the Flask backend.
-class ApiStatusLine extends ConsumerWidget {
-  const ApiStatusLine({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final health = ref.watch(apiHealthProvider);
-
-    final (IconData icon, Color color, String text) = health.when(
-      data: (ok) => ok
-          ? (Icons.check_circle, AppColors.success, AppStrings.apiConnected)
-          : (Icons.error, AppColors.error, AppStrings.errorInvalidResponse),
-      loading: () =>
-          (Icons.hourglass_empty, AppColors.brownMuted, AppStrings.apiChecking),
-      error: (error, _) => (
-        Icons.error,
-        AppColors.error,
-        error is ApiException ? error.message : AppStrings.errorUnknown,
-      ),
-    );
-
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      alignment: WrapAlignment.center,
-      spacing: 8,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Icon(icon, size: 18, color: color),
-        Text(AppStrings.apiStatusLabel, style: AppTextStyles.bodySmall),
-        Text(
-          text,
-          style: AppTextStyles.bodySmall.copyWith(
-            color: color,
-            fontWeight: FontWeight.w700,
-          ),
+        HeroSection(bottomInset: overlap),
+        // Moved up by [overlap] so it sits on the bottom of the hero.
+        // The white space it leaves below simply adds to the next
+        // section's top padding.
+        Transform.translate(
+          offset: Offset(0, -overlap),
+          child: const PaymentMethodsBand(),
         ),
-        if (health.hasError)
-          TextButton(
-            onPressed: () => ref.invalidate(apiHealthProvider),
-            child: const Text(AppStrings.retry),
-          ),
+        const LatestDonationsSection(),
+        const TodayTotalSection(),
+        RecentActionsSection(key: SectionAnchors.actions),
       ],
     );
   }

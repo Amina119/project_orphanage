@@ -7,20 +7,24 @@ abstract final class AppRoutes {
   static const String admin = '/admin';
 }
 
-/// An entry of the main menu.
+/// Places of the home page that the menu can scroll to.
+enum HomeSection { top, actions, contact }
+
+/// An entry of the main menu: a page, optionally scrolled to a section.
 class NavItem {
-  const NavItem(this.label, this.path);
+  const NavItem(this.label, this.path, {this.section});
 
   final String label;
   final String path;
+  final HomeSection? section;
 }
 
-/// Main menu. "À propos", "Nos actions", "FAQ" and "Contact" will be sections
-/// of the home page (Step 4); until then they lead to the home page.
+/// Main menu. "À propos" and "FAQ" get their own sections in a later step;
+/// for now they lead to the top of the home page.
 const List<NavItem> mainNavItems = [
-  NavItem(AppStrings.navHome, AppRoutes.home),
-  NavItem(AppStrings.navAbout, AppRoutes.home),
-  NavItem(AppStrings.navActions, AppRoutes.home),
-  NavItem(AppStrings.navFaq, AppRoutes.home),
-  NavItem(AppStrings.navContact, AppRoutes.home),
+  NavItem(AppStrings.navHome, AppRoutes.home, section: HomeSection.top),
+  NavItem(AppStrings.navAbout, AppRoutes.home, section: HomeSection.top),
+  NavItem(AppStrings.navActions, AppRoutes.home, section: HomeSection.actions),
+  NavItem(AppStrings.navFaq, AppRoutes.home, section: HomeSection.top),
+  NavItem(AppStrings.navContact, AppRoutes.home, section: HomeSection.contact),
 ];

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/router/app_routes.dart';
+import '../../core/router/section_anchors.dart';
 import '../../core/strings/app_strings.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
@@ -115,7 +116,7 @@ class _NavLink extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: TextButton(
-        onPressed: () => context.go(item.path),
+        onPressed: () => navigateToItem(context, item),
         child: Text(
           item.label.toUpperCase(),
           style: AppTextStyles.navItem.copyWith(
@@ -152,7 +153,10 @@ class AppDrawer extends StatelessWidget {
                   item.label.toUpperCase(),
                   style: AppTextStyles.navItem,
                 ),
-                onTap: () => goTo(item.path),
+                onTap: () {
+                  Navigator.of(context).pop(); // close the drawer first
+                  navigateToItem(context, item);
+                },
               ),
             const SizedBox(height: 24),
             PrimaryButton(

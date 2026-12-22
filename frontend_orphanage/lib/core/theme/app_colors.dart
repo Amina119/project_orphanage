@@ -24,4 +24,15 @@ abstract final class AppColors {
   /// Status colours.
   static const Color success = Color(0xFF2E7D32);
   static const Color error = Color(0xFFB3261E);
+
+  /// Dark layer over photos so white text stays readable (about 55%).
+  static const Color imageOverlay = Color(0x8C000000);
+
+  /// Placeholder blocks while content loads.
+  static const Color skeleton = Color(0xFFEDE5DC);
+
+  /// Payment method badges (brand-like colours).
+  static const Color orangeMoney = Color(0xFFFF7900);
+  static const Color mtnYellow = Color(0xFFFFCC00);
+  static const Color paypalBlue = Color(0xFF003087);
 }

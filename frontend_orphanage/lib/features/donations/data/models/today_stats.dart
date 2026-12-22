@@ -26,6 +26,10 @@ class TodayStats {
 
   bool get goalReached => dailyGoal > 0 && totalAmount >= dailyGoal;
 
+  /// Whole percentage of the goal, NOT capped: 80 000 / 50 000 → 160.
+  /// Rounded down, so 100 is only shown once the goal is really reached.
+  int get percent => dailyGoal <= 0 ? 0 : (totalAmount * 100) ~/ dailyGoal;
+
   factory TodayStats.fromJson(Map<String, dynamic> json) => TodayStats(
     date: DateTime.parse(json['date'] as String),
     totalAmount: (json['total_amount'] as num).toInt(),
