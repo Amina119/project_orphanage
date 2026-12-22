@@ -43,6 +43,15 @@ class DonationRepository {
     return DonationReceipt.fromJson(json);
   }
 
+  /// `GET /api/donations/<reference>/status`: "pending", "confirmed" or
+  /// "failed". Polled while the donor confirms on their phone.
+  Future<String> getStatus(String reference) async {
+    final json = await _api.get(
+      '/api/donations/${Uri.encodeComponent(reference)}/status',
+    );
+    return json['status'] as String;
+  }
+
   /// `PATCH /api/donations/<id>/donor`: show [donorName] publicly.
   Future<void> setDonorName(int donationId, String donorName) => _api.patch(
     '/api/donations/$donationId/donor',

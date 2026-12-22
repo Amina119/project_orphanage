@@ -48,6 +48,67 @@ class FakeDonationRepository implements DonationRepository {
   @override
   Future<TodayStats> getTodayStats() => _answer(() => stats!);
 
+  // ---- Donation flow ------------------------------------------------------
+
+  /// Calls received, for assertions.
+  final List<({int amount, PaymentMethod method, String? phone})> createCalls =
+      [];
+  final List<String> simulateCalls = [];
+  final List<String> statusCalls = [];
+  final List<(int, String?)> donorCalls = []; // (id, name or null=anonymous)
+
+  /// When set, createDonation waits for it (to test double taps).
+  Completer<void>? createGate;
+
+  /// Error thrown by the matching call, if set.
+  Object? createError;
+  Object? simulateError;
+  Object? donorError;
+
+  /// Answers of getStatus, one per call; the last one repeats.
+  List<String> statuses = ['confirmed'];
+
+  int _nextId = 100;
+
+  @override
+  Future<DonationReceipt> createDonation({
+    required int amount,
+    required PaymentMethod method,
+    String? phone,
+  }) async {
+    createCalls.add((amount: amount, method: method, phone: phone));
+    if (createGate != null) await createGate!.future;
+    if (createError != null) throw createError!;
+    final id = _nextId++;
+    return DonationReceipt(id: id, reference: 'DON-$id', status: 'pending');
+  }
+
+  @override
+  Future<DonationReceipt> simulatePayment(String reference) async {
+    simulateCalls.add(reference);
+    if (simulateError != null) throw simulateError!;
+    return DonationReceipt(id: 0, reference: reference, status: 'confirmed');
+  }
+
+  @override
+  Future<String> getStatus(String reference) async {
+    final i = statusCalls.length;
+    statusCalls.add(reference);
+    return statuses[i < statuses.length ? i : statuses.length - 1];
+  }
+
+  @override
+  Future<void> setDonorName(int donationId, String donorName) async {
+    donorCalls.add((donationId, donorName));
+    if (donorError != null) throw donorError!;
+  }
+
+  @override
+  Future<void> setAnonymous(int donationId) async {
+    donorCalls.add((donationId, null));
+    if (donorError != null) throw donorError!;
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw UnimplementedError('${invocation.memberName} is not faked');
