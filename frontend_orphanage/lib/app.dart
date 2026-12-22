@@ -8,6 +8,7 @@ import 'core/strings/app_strings.dart';
 import 'core/theme/app_theme.dart';
 import 'features/admin/presentation/admin_login_page.dart';
 import 'features/donate/presentation/donate_page.dart';
+import 'features/donate/presentation/leave_payment_dialog.dart';
 import 'features/home/data/home_providers.dart';
 import 'features/home/presentation/home_page.dart';
 import 'shared/widgets/not_found_page.dart';
@@ -15,8 +16,9 @@ import 'shared/widgets/page_shell.dart';
 
 /// Routes. Public pages are wrapped in [PageShell] (header + footer) by a
 /// ShellRoute, so the header is not rebuilt on every navigation.
-GoRouter createRouter() => GoRouter(
-  initialLocation: AppRoutes.home,
+/// [initialLocation] is set by tests to open a given page.
+GoRouter createRouter({String initialLocation = AppRoutes.home}) => GoRouter(
+  initialLocation: initialLocation,
   errorBuilder: (context, state) => const NotFoundPage(),
   routes: [
     ShellRoute(
@@ -37,6 +39,8 @@ GoRouter createRouter() => GoRouter(
         ),
         GoRoute(
           path: AppRoutes.donate,
+          // Warn before leaving while a payment is waiting for confirmation.
+          onExit: (context, state) => canLeaveDonatePage(context),
           pageBuilder: (context, state) =>
               const NoTransitionPage(child: DonatePage()),
         ),
