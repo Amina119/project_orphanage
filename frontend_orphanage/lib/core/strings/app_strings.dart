@@ -83,6 +83,116 @@ abstract final class AppStrings {
   static const String recentActionsSubtitle =
       'Ce que vos dons ont permis ces dernières semaines.';
 
+  // Donation flow: step indicator
+  static const String stepAmount = 'Montant';
+  static const String stepPayment = 'Paiement';
+  static const String stepConfirmation = 'Confirmation';
+  static const String stepThanks = 'Merci';
+  static String stepProgress(int step, int total, String name) =>
+      'Étape $step sur $total : $name';
+
+  // Donation flow: amount
+  static const String amountTitle = 'Combien souhaitez-vous donner ?';
+  static const String otherAmount = 'Autre montant';
+  static const String amountFieldLabel = 'Montant en FCFA';
+  static const String amountHint = 'Par exemple 3 000';
+
+  /// "repas" is the same in singular and plural.
+  static String meals(int n) => '= $n repas';
+  static const String lessThanAMeal =
+      'Chaque franc compte pour le prochain repas';
+  static const String continueButton = 'Continuer';
+  static const String backButton = 'Retour';
+
+  // Donation flow: payment
+  static const String paymentTitle = 'Comment souhaitez-vous payer ?';
+  static const String methodOrange = 'Orange Money';
+  static const String methodMtn = 'MTN Mobile Money';
+  static const String methodPaypal = 'PayPal / Carte';
+  static const String phoneLabel = 'Numéro de téléphone';
+  static const String phonePrefix = '+237';
+  static const String phoneHint = '6XX XX XX XX';
+  static const String paypalSoon =
+      'Le paiement PayPal sera disponible bientôt.';
+  static const String paypalFakeNote =
+      'Mode démonstration : le paiement sera simulé.';
+  static const String summaryTitle = 'Récapitulatif';
+  static const String summaryAmount = 'Montant';
+  static const String summaryMethod = 'Moyen de paiement';
+  static const String summaryPhone = 'Téléphone';
+  static String payButton(String amount) => 'Payer $amount';
+  static const String selected = 'sélectionné';
+
+  // Donation flow: waiting for confirmation
+  static const String waitingTitle =
+      'Confirmez le paiement sur votre téléphone';
+  static const String waitingOrange =
+      'Vous allez recevoir une demande Orange Money. Si rien n’arrive, '
+      'composez #150# puis suivez les instructions et validez avec votre '
+      'code secret.';
+  static const String waitingMtn =
+      'Vous allez recevoir une demande MTN MoMo. Si rien n’arrive, composez '
+      '*126# puis suivez les instructions et validez avec votre code PIN.';
+  static const String waitingPaypal =
+      'Terminez le paiement dans la fenêtre PayPal qui s’est ouverte.';
+  static const String waitingKeepOpen =
+      'Gardez cette page ouverte : elle se met à jour toute seule.';
+  static const String paymentFailed =
+      'Le paiement n’a pas abouti. Aucun montant n’a été débité.';
+  static const String paymentTimedOut =
+      'Nous n’avons pas reçu la confirmation à temps. Si vous avez validé '
+      'sur votre téléphone, votre don apparaîtra dans quelques minutes ; '
+      'sinon, réessayez.';
+  static const String cancel = 'Annuler';
+
+  // Leaving during a payment
+  static const String leaveTitle = 'Un paiement est en cours…';
+  static const String leaveMessage =
+      'Si vous quittez cette page, nous ne pourrons plus vous afficher la '
+      'confirmation. Votre don sera tout de même enregistré si vous le '
+      'validez sur votre téléphone.';
+  static const String stay = 'Rester';
+  static const String leave = 'Quitter';
+
+  // Donation flow: name
+  static const String nameTitle = 'Paiement confirmé !';
+  static const String nameSubtitle =
+      'Comment voulez-vous apparaître dans la liste des donateurs ?';
+  static const String nameLabel = 'Votre nom';
+  static const String nameHint = 'Par exemple Aïssatou B.';
+  static const String stayAnonymous = 'Rester anonyme';
+  static const String validate = 'Valider';
+
+  // Donation flow: thanks
+  static const String thanksTitle = 'Merci pour votre don !';
+  static String thanksAmount(String amount) => 'Vous avez donné $amount';
+  static String thanksMeals(int n) => n <= 1
+      ? 'Cela représente $n repas chaud.'
+      : 'Cela représente $n repas chauds.';
+  static String thanksDisplayedAs(String name) =>
+      'Vous apparaissez comme : $name';
+  static const String shareWhatsApp = 'Partager sur WhatsApp';
+  static const String shareFailed = 'Impossible d’ouvrir WhatsApp.';
+  static String shareMessage(String siteUrl) =>
+      'J’ai offert des repas aux orphelins du Cameroun avec $appName. '
+      'Vous aussi, donnez un repas : $siteUrl';
+
+  // Validation messages (same rules as the API)
+  static const String amountRequired = 'Indiquez un montant.';
+  static String amountRange(String min, String max) =>
+      'Le montant doit être compris entre $min et $max.';
+  static const String phoneRequired =
+      'Le numéro est obligatoire pour Orange Money et MTN Mobile Money.';
+  static const String phoneInvalid =
+      'Numéro camerounais invalide : 9 chiffres commençant par 6.';
+  static const String nameRequired =
+      'Indiquez votre nom, ou cochez « Rester anonyme ».';
+  static const String nameLength =
+      'Le nom doit contenir entre 2 et 40 caractères.';
+  static const String nameCharacters =
+      'Le nom ne peut contenir que des lettres, des espaces, des tirets '
+      'et des apostrophes.';
+
   // Generic states
   static const String loading = 'Chargement…';
   static const String retry = 'Réessayer';

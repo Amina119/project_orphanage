@@ -31,6 +31,53 @@ abstract final class AppConfig {
   /// saving time, so a fixed offset is exact.
   static const Duration businessUtcOffset = Duration(hours: 1);
 
+  // ---- Donations -------------------------------------------------------
+
+  /// Same limits as the API (whole FCFA).
+  static const int minDonation = 100;
+  static const int maxDonation = 5000000;
+
+  /// Price of one meal, used for "= 2 repas".
+  static const int mealPriceFcfa = 500;
+
+  /// Amount buttons on the donation page.
+  static const List<int> presetAmounts = [500, 1000, 2000, 5000, 10000];
+
+  // ---- Payment confirmation ---------------------------------------------
+
+  /// "fake" (default) or "live". Override with
+  /// `--dart-define=PAYMENT_MODE=live` once a real provider exists (Step 8).
+  static const String paymentMode = String.fromEnvironment(
+    'PAYMENT_MODE',
+    defaultValue: 'fake',
+  );
+  static bool get isFakePayment => paymentMode == 'fake';
+
+  /// Fake mode: time "spent" by the donor confirming on their phone.
+  static const Duration fakePaymentDelay = Duration(seconds: 3);
+
+  /// How often the app asks the API for the payment status.
+  static const Duration paymentPollInterval = Duration(seconds: 3);
+
+  /// Give up waiting after this (the donor never confirmed).
+  static const Duration paymentTimeout = Duration(minutes: 2);
+
+  // ---- Sharing ------------------------------------------------------------
+
+  static const String _siteUrlOverride = String.fromEnvironment('SITE_URL');
+
+  /// Public address of the site, put in the WhatsApp message.
+  /// On the web: the address the page was opened from.
+  static String get siteUrl {
+    if (_siteUrlOverride.isNotEmpty) return _siteUrlOverride;
+    if (kIsWeb) return Uri.base.origin;
+    return 'https://repas-solidaires.cm'; // placeholder until deployment
+  }
+
+  /// WhatsApp "click to chat" link with a pre-filled message.
+  static Uri whatsAppShareUri(String message) =>
+      Uri.https('wa.me', '/', {'text': message});
+
   static String _stripTrailingSlash(String url) =>
       url.endsWith('/') ? url.substring(0, url.length - 1) : url;
 }

@@ -48,3 +48,7 @@ abstract final class Formatters {
 
 /// Shortcut used across the app: `formatFcfa(5000)`.
 String formatFcfa(int amount) => Formatters.formatFcfa(amount);
+
+/// 5000 → "5 000" (narrow no-break spaces, no currency).
+String formatThousands(int amount) =>
+    Formatters.formatFcfa(amount).replaceAll(' FCFA', '');
