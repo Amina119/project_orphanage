@@ -43,12 +43,20 @@ def create_app(config_name: str | None = None, overrides: dict | None = None):
         app.config["PAYMENT_PROVIDER"]
     )
 
+    # Admin authentication (JWT) and security headers
+    from app.security import register_jwt, register_security_headers
+
+    register_jwt(app)
+    register_security_headers(app)
+
     # Blueprints
     from app.routes.health import bp
     from app.routes.donations import bp as donations_bp
+    from app.routes.admin import bp as admin_bp
 
     app.register_blueprint(bp)
     app.register_blueprint(donations_bp)
+    app.register_blueprint(admin_bp)
 
     # JSON errors and CLI commands
     from app.errors import register_error_handlers

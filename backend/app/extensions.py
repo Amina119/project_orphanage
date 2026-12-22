@@ -20,3 +20,9 @@ from flask_limiter import Limiter  # noqa: E402
 from flask_limiter.util import get_remote_address  # noqa: E402
 
 limiter = Limiter(key_func=get_remote_address)
+
+# Admin authentication with JSON Web Tokens (Step 6). Callbacks (blocklist,
+# user lookup, French error messages) are registered in app/security.py.
+from flask_jwt_extended import JWTManager  # noqa: E402
+
+jwt = JWTManager()

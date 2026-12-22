@@ -17,6 +17,8 @@ logger = logging.getLogger(__name__)
 # Default French messages for standard HTTP errors.
 HTTP_MESSAGES = {
     400: "Requête invalide.",
+    401: "Authentification requise.",
+    403: "Vous n'avez pas les droits pour cette action.",
     404: "Ressource introuvable.",
     405: "Méthode non autorisée pour cette adresse.",
     409: "Conflit avec l'état actuel de la ressource.",

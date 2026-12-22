@@ -2,6 +2,7 @@
 
 import enum
 
+import sqlalchemy as sa
 from sqlalchemy import BigInteger, Index, Integer
 
 from app.extensions import db
@@ -51,6 +52,16 @@ class Donation(db.Model):
     )
     confirmed_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
+    # Moderation (Step 6): an admin can hide an inappropriate public name.
+    # The donation itself is never deleted: the money and the accounting
+    # must stay intact. server_default fills existing rows in the migration.
+    name_hidden = db.Column(
+        db.Boolean, nullable=False, default=False, server_default=sa.false()
+    )
+    hidden_by_admin_id = db.Column(
+        db.Integer, db.ForeignKey("admins.id"), nullable=True
+    )
+
     __table_args__ = (
         # Public feed: "confirmed donations, newest first".
         Index("ix_donations_status_created_at", "status", "created_at"),
@@ -60,7 +71,9 @@ class Donation(db.Model):
 
     @property
     def display_name(self) -> str:
-        if self.is_anonymous or not self.donor_name:
+        """The name shown publicly: "Anonyme" if the donor chose so, if no
+        name was given, or if an admin hid it."""
+        if self.is_anonymous or self.name_hidden or not self.donor_name:
             return "Anonyme"
         return self.donor_name
 

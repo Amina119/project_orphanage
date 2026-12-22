@@ -38,3 +38,49 @@ def make_donation(client):
         return data
 
     return _make
+
+
+# ---- Admin helpers (Step 6) ------------------------------------------------
+
+PASSWORD = "correct-horse-battery"
+
+
+@pytest.fixture()
+def make_admin(app):
+    """Create an admin directly in the database. With totp=True, 2FA is
+    enabled and the plain secret is returned to compute valid codes."""
+    import pyotp
+
+    from app.models import Admin
+    from app.utils.crypto import encrypt
+
+    def _make(email="admin@example.com", role="admin", password=PASSWORD,
+              totp=False, active=True):
+        admin = Admin(email=email, role=role, is_active=active)
+        admin.set_password(password)
+        secret = None
+        if totp:
+            secret = pyotp.random_base32()
+            admin.totp_secret = encrypt(secret)
+            admin.totp_enabled = True
+        _db.session.add(admin)
+        _db.session.commit()
+        return admin, secret
+
+    return _make
+
+
+@pytest.fixture()
+def login(client, make_admin):
+    """Create an admin of [role], log in, return (headers, tokens, admin)."""
+
+    def _login(role="admin", email=None):
+        admin, _ = make_admin(email=email or f"{role}@example.com", role=role)
+        res = client.post("/api/admin/auth/login",
+                          json={"email": admin.email, "password": PASSWORD})
+        assert res.status_code == 200, res.get_json()
+        tokens = res.get_json()
+        headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+        return headers, tokens, admin
+
+    return _login

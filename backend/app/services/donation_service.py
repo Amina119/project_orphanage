@@ -17,7 +17,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from app.errors import ConflictError, NotFoundError
 from app.extensions import db
-from app.models import DailyTotal, Donation, DonationStatus
+from app.models import DailyMethodTotal, DailyTotal, Donation, DonationStatus
 from app.utils.time import business_date, utcnow
 
 
@@ -51,8 +51,11 @@ def get_by_reference(reference: str) -> Donation:
     return donation
 
 
-def add_to_daily_total(day: date, amount: int, donors: int = 1) -> None:
+def add_to_daily_total(
+    day: date, amount: int, method: str | None = None, donors: int = 1
+) -> None:
     """Atomically add to a day's totals, creating the row if needed.
+    With [method], the per-method row (DailyMethodTotal) is updated too.
 
     Uses INSERT ... ON CONFLICT (date) DO UPDATE SET total = total + x: the
     database does the addition itself, so two donations confirmed at the same
@@ -71,6 +74,21 @@ def add_to_daily_total(day: date, amount: int, donors: int = 1) -> None:
         },
     )
     db.session.execute(stmt)
+
+    if method is not None:
+        mstmt = insert(DailyMethodTotal).values(
+            date=day, method=method, total_amount=amount, donor_count=donors
+        )
+        mstmt = mstmt.on_conflict_do_update(
+            index_elements=[DailyMethodTotal.date, DailyMethodTotal.method],
+            set_={
+                "total_amount": DailyMethodTotal.total_amount
+                + mstmt.excluded.total_amount,
+                "donor_count": DailyMethodTotal.donor_count
+                + mstmt.excluded.donor_count,
+            },
+        )
+        db.session.execute(mstmt)
 
 
 def confirm_donation(reference: str) -> Donation:
@@ -107,7 +125,7 @@ def confirm_donation(reference: str) -> Donation:
             .execution_options(synchronize_session=False)
         )
         if result.rowcount == 1:
-            add_to_daily_total(business_date(now), donation.amount)
+            add_to_daily_total(business_date(now), donation.amount, donation.method)
         db.session.commit()
     except Exception:
         db.session.rollback()

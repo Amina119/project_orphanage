@@ -8,7 +8,10 @@ the .env file does not.
 Switching from SQLite to PostgreSQL only requires changing DATABASE_URL.
 """
 
+import base64
+import hashlib
 import os
+from datetime import timedelta
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent  # the backend/ folder
@@ -24,6 +27,11 @@ def _database_url(default: str) -> str:
     if url.startswith("postgresql://"):
         url = "postgresql+psycopg://" + url[len("postgresql://"):]
     return url
+
+
+def _dev_fernet_key(seed: str) -> str:
+    """A stable Fernet key derived from another secret (development only)."""
+    return base64.urlsafe_b64encode(hashlib.sha256(seed.encode()).digest()).decode()
 
 
 def _split_csv(value: str) -> list[str]:
@@ -56,6 +64,30 @@ class Config:
     RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
     RATELIMIT_HEADERS_ENABLED = True  # send Retry-After etc.
 
+    # ---- Admin authentication (Step 6) ----------------------------------
+    # Signs the admin JWTs. Different from SECRET_KEY so each can be rotated
+    # on its own.
+    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+    JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=15)
+    JWT_REFRESH_TOKEN_EXPIRES = timedelta(days=7)
+    JWT_TOKEN_LOCATION = ["headers"]  # "Authorization: Bearer <token>"
+    JWT_ERROR_MESSAGE_KEY = "error"  # same error shape as the rest of the API
+
+    # Fernet key that encrypts the admins' TOTP secrets in the database.
+    # Generate with:
+    #   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    TOTP_ENCRYPTION_KEY = os.getenv("TOTP_ENCRYPTION_KEY")
+    TOTP_ISSUER = "Repas Solidaires"
+
+    LOGIN_RATE_LIMIT = "5 per minute"
+    LOGIN_MAX_FAILURES = 5
+    LOGIN_LOCK_DURATION = timedelta(minutes=15)
+    PASSWORD_MIN_LENGTH = 10
+
+    # Admin lists and CSV exports.
+    ADMIN_PAGE_MAX = 100
+    EXPORT_MAX_DAYS = 366
+
     @classmethod
     def validate(cls) -> None:
         """Hook to refuse unsafe settings at startup (see ProductionConfig)."""
@@ -65,11 +97,15 @@ class DevelopmentConfig(Config):
     DEBUG = True
     # A fixed key is acceptable on a developer machine only.
     SECRET_KEY = Config.SECRET_KEY or "dev-only-insecure-key"
+    JWT_SECRET_KEY = Config.JWT_SECRET_KEY or "dev-only-insecure-jwt-key-change-me"
+    TOTP_ENCRYPTION_KEY = Config.TOTP_ENCRYPTION_KEY or _dev_fernet_key(SECRET_KEY)
 
 
 class TestingConfig(Config):
     TESTING = True
     SECRET_KEY = "test-key"
+    JWT_SECRET_KEY = "test-jwt-key-long-enough-for-hs256-signing"
+    TOTP_ENCRYPTION_KEY = _dev_fernet_key("test-totp")
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     SQLALCHEMY_ENGINE_OPTIONS = {}
     PAYMENT_PROVIDER = "fake"
@@ -85,7 +121,14 @@ class ProductionConfig(Config):
     def validate(cls) -> None:
         """Refuse to start in production without real secrets."""
         missing = [
-            name for name in ("SECRET_KEY", "DATABASE_URL") if not os.getenv(name)
+            name
+            for name in (
+                "SECRET_KEY",
+                "DATABASE_URL",
+                "JWT_SECRET_KEY",
+                "TOTP_ENCRYPTION_KEY",
+            )
+            if not os.getenv(name)
         ]
         if missing:
             raise RuntimeError(
