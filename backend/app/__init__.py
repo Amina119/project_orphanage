@@ -7,11 +7,12 @@ from flask import Flask
 load_dotenv()
 
 
-def create_app(config_name: str | None = None):
+def create_app(config_name: str | None = None, overrides: dict | None = None):
     """Application factory.
 
     config_name: "development", "testing" or "production".
     Defaults to the APP_ENV environment variable, then "development".
+    overrides: extra config values applied last (used by tests).
     """
     from app.config import CONFIGS
 
@@ -21,15 +22,18 @@ def create_app(config_name: str | None = None):
 
     app = Flask(__name__)
     app.config.from_object(config_class)
+    if overrides:
+        app.config.update(overrides)
     app.json.sort_keys = False  # keep JSON keys in the order we write them
     logging.basicConfig(level=logging.INFO)
 
     # Extensions
-    from app.extensions import cors, db, migrate
+    from app.extensions import cors, db, limiter, migrate
     from app import models  # noqa: F401  (registers the models for migrations)
 
     db.init_app(app)
     migrate.init_app(app, db)
+    limiter.init_app(app)
     cors.init_app(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})
 
     # Payment provider, chosen from config (PAYMENT_PROVIDER).

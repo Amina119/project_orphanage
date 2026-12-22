@@ -51,6 +51,11 @@ class Config:
     BUSINESS_TIMEZONE = "Africa/Douala"
     DEFAULT_DAILY_GOAL = 50_000
 
+    # Max donation creations per client IP (Flask-Limiter syntax).
+    DONATION_RATE_LIMIT = "10 per minute"
+    RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
+    RATELIMIT_HEADERS_ENABLED = True  # send Retry-After etc.
+
     @classmethod
     def validate(cls) -> None:
         """Hook to refuse unsafe settings at startup (see ProductionConfig)."""
@@ -68,6 +73,9 @@ class TestingConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     SQLALCHEMY_ENGINE_OPTIONS = {}
     PAYMENT_PROVIDER = "fake"
+    # Most tests create many donations quickly; the rate-limit test turns
+    # limiting back on explicitly.
+    RATELIMIT_ENABLED = False
 
 
 class ProductionConfig(Config):

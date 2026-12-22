@@ -21,6 +21,7 @@ HTTP_MESSAGES = {
     405: "Méthode non autorisée pour cette adresse.",
     409: "Conflit avec l'état actuel de la ressource.",
     415: "Le corps de la requête doit être du JSON.",
+    429: "Trop de tentatives. Patientez une minute avant de réessayer.",
     500: "Erreur interne du serveur.",
 }
 

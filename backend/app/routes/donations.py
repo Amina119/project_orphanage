@@ -11,7 +11,7 @@ from app.models import DAILY_GOAL_KEY, DailyTotal, Donation, Setting
 from app.schemas import CreateDonationSchema, DonorNameSchema, ListDonationsQuerySchema
 from app.services import donation_service
 from app.services.payment_service import get_payment_service
-from app.extensions import db
+from app.extensions import db, limiter
 from app.utils.time import business_date, to_iso
 
 bp = Blueprint("donations", __name__, url_prefix="/api")
@@ -45,11 +45,22 @@ def _public_payload(donation: Donation) -> dict:
 
 
 @bp.post("/donations")
+# Limit per client IP, read from config so tests and deployments can tune it.
+@limiter.limit(lambda: current_app.config["DONATION_RATE_LIMIT"])
 def create_donation():
     data = create_schema.load(_json_body())
     donation = donation_service.create_donation(**data)
     get_payment_service().initiate_payment(donation)
     return jsonify(_status_payload(donation)), 201
+
+
+@bp.get("/donations/<reference>/status")
+def donation_status(reference: str):
+    """Payment status, polled by the app while the donor confirms on their
+    phone. Only the status: no amount, phone or name, since the reference
+    may be seen by others (logs, shared screens)."""
+    donation = donation_service.get_by_reference(reference)
+    return jsonify({"reference": donation.reference, "status": donation.status}), 200
 
 
 @bp.post("/donations/<reference>/simulate-pay")
