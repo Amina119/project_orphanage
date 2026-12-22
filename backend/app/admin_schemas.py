@@ -55,12 +55,12 @@ class LogoutSchema(_Base):
     refresh_token = _text(required=False, load_default=None, allow_none=True)
 
 
-def _date(**kwargs) -> fields.Date:
-    return fields.Date(
-        load_default=None,
-        error_messages={"invalid": "Date invalide (format AAAA-MM-JJ)."},
-        **kwargs,
-    )
+def _date(required: bool = False) -> fields.Date:
+    messages = {"invalid": "Date invalide (format AAAA-MM-JJ)."}
+    if required:
+        messages["required"] = REQUIRED
+        return fields.Date(required=True, error_messages=messages)
+    return fields.Date(load_default=None, error_messages=messages)
 
 
 def _amount() -> fields.Integer:
