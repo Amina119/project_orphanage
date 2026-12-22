@@ -341,7 +341,7 @@ def test_prune_token_blocklist(app, client, login):
     assert "Removed 1" in result.output
 
 
-def test_dates_are_cameroon_days():
+def test_dates_are_cameroon_days(app):
     # Guard for the helper used by the date filters.
     from app.services.admin_service import _day_start_utc
     start = _day_start_utc(date(2026, 12, 22))

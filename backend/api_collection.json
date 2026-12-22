@@ -1,18 +1,38 @@
 {
   "info": {
     "name": "Orphanage Meals API",
-    "description": "Public donations API (Step 2). Run 'Create donation' first: it stores reference and donationId for the other requests.",
+    "description": "Public donations API (Step 2). Run 'Create donation' first: it stores reference and donationId for the other requests. Admin folder (Step 6): run 'Admin login' first; it stores accessToken and refreshToken.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://127.0.0.1:5000" },
-    { "key": "reference", "value": "" },
-    { "key": "donationId", "value": "" }
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "reference",
+      "value": ""
+    },
+    {
+      "key": "donationId",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "refreshToken",
+      "value": ""
+    }
   ],
   "item": [
     {
       "name": "Health",
-      "request": { "method": "GET", "url": "{{baseUrl}}/api/health" }
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/health"
+      }
     },
     {
       "name": "Create donation (Orange Money)",
@@ -32,7 +52,12 @@
       ],
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "url": "{{baseUrl}}/api/donations",
         "body": {
           "mode": "raw",
@@ -44,16 +69,29 @@
       "name": "Create donation (PayPal, no phone)",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "url": "{{baseUrl}}/api/donations",
-        "body": { "mode": "raw", "raw": "{\n  \"amount\": 10000,\n  \"method\": \"paypal\"\n}" }
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 10000,\n  \"method\": \"paypal\"\n}"
+        }
       }
     },
     {
       "name": "Create donation (invalid: 400)",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "url": "{{baseUrl}}/api/donations",
         "body": {
           "mode": "raw",
@@ -65,9 +103,17 @@
       "name": "Set donor name before payment (409)",
       "request": {
         "method": "PATCH",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "url": "{{baseUrl}}/api/donations/{{donationId}}/donor",
-        "body": { "mode": "raw", "raw": "{\n  \"donor_name\": \"Aïssatou Bello\"\n}" }
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"donor_name\": \"Aïssatou Bello\"\n}"
+        }
       }
     },
     {
@@ -81,31 +127,468 @@
       "name": "Set donor name",
       "request": {
         "method": "PATCH",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "url": "{{baseUrl}}/api/donations/{{donationId}}/donor",
-        "body": { "mode": "raw", "raw": "{\n  \"donor_name\": \"Aïssatou Bello\"\n}" }
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"donor_name\": \"Aïssatou Bello\"\n}"
+        }
       }
     },
     {
       "name": "Stay anonymous",
       "request": {
         "method": "PATCH",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "url": "{{baseUrl}}/api/donations/{{donationId}}/donor",
-        "body": { "mode": "raw", "raw": "{\n  \"is_anonymous\": true\n}" }
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"is_anonymous\": true\n}"
+        }
       }
     },
     {
       "name": "List donations (first page)",
-      "request": { "method": "GET", "url": "{{baseUrl}}/api/donations?limit=20" }
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/donations?limit=20"
+      }
     },
     {
       "name": "List donations (next page)",
-      "request": { "method": "GET", "url": "{{baseUrl}}/api/donations?limit=20&before=10" }
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/donations?limit=20&before=10"
+      }
     },
     {
       "name": "Today's stats",
-      "request": { "method": "GET", "url": "{{baseUrl}}/api/stats/today" }
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/stats/today"
+      }
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Admin login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "if (b.access_token) { pm.collectionVariables.set('accessToken', b.access_token); pm.collectionVariables.set('refreshToken', b.refresh_token); }",
+                  "if (b.requires_2fa) { console.log('2FA on: add totp_code to the body and send again'); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"<password>\",\n  \"totp_code\": \"\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Refresh access token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/auth/refresh",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{refreshToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('accessToken', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/auth/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/auth/logout",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refreshToken}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2FA setup",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/auth/2fa/setup",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2FA verify",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/auth/2fa/verify",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"123456\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2FA disable",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/auth/2fa/disable",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"<password>\",\n  \"code\": \"123456\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Donations (filtered)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/donations?status=confirmed&method=orange&limit=50",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Donation detail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/donations/{{donationId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Hide donor name",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/donations/{{donationId}}/hide-name",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unhide donor name",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/donations/{{donationId}}/unhide-name",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Export CSV",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/donations/export.csv?date_from=2026-12-01&date_to=2026-12-31",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Stats",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/stats",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Settings",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/settings",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update settings",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/admin/settings",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"daily_goal\": 60000\n}"
+            }
+          }
+        },
+        {
+          "name": "Audit logs",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/audit-logs?action=login_failed",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List admins",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/admins",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create admin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/admins",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"viewer2@example.com\",\n  \"password\": \"a-long-password\",\n  \"role\": \"viewer\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update admin",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/admins/2",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": false\n}"
+            }
+          }
+        }
+      ]
     }
   ]
 }

@@ -204,6 +204,113 @@ Import [`backend/api_collection.json`](backend/api_collection.json) into Postman
 Thunder Client. Run "Create donation" first: it saves the `reference` and `id`
 for the other requests.
 
+## Admin API (`/api/admin`)
+
+### Setup
+
+```bash
+cd backend
+# 1. Secrets in backend/.env (see .env.example for how to generate them)
+#    JWT_SECRET_KEY=...         signs the tokens
+#    TOTP_ENCRYPTION_KEY=...    encrypts the 2FA secrets in the database
+flask db upgrade               # apply the migrations
+flask rebuild-daily-totals     # once, fills the per-method totals for old donations
+flask create-admin             # asks for email, password (min. 10 chars) and role
+```
+
+Other commands:
+
+| Command | What it does |
+|---|---|
+| `flask seed` | Demo data, plus `admin@example.com` (admin) and `viewer@example.com` (viewer). The passwords are printed in the terminal only. |
+| `flask reset-admin-2fa <email>` | Turns 2FA off for someone who lost their phone. |
+| `flask deactivate-admin <email>` | Blocks an account at once, even with a valid token. |
+| `flask prune-token-blocklist` | Deletes revoked tokens that have expired anyway. |
+
+**Turning on 2FA:** log in, call `POST /auth/2fa/setup`, scan the QR code with an authenticator app (Google Authenticator, Authy, ...), then send a code to `POST /auth/2fa/verify`. From then on, login needs the password **and** a 6-digit code.
+
+### Roles
+
+| Role | Can do |
+|---|---|
+| `viewer` | Read: donations, detail, CSV export, stats, settings, own profile and 2FA. |
+| `admin` | Everything a viewer can, plus hide/unhide names, change settings, read the audit log, manage admins. |
+
+Every route needs `Authorization: Bearer <access_token>`. No token, a bad or expired token, or a revoked one → `401`. Wrong role → `403 {"error": "Vous n'avez pas les droits pour cette action."}`. Roles and `is_active` are read from the database on every request, so a change takes effect at once.
+
+### Auth
+
+`POST /auth/login` (5 per minute per IP)
+```json
+{"email": "admin@example.com", "password": "...", "totp_code": "123456"}
+```
+→ `200 {"access_token": "...", "refresh_token": "...", "admin": {"id": 1, "email": "admin@example.com", "role": "admin", "is_active": true, "totp_enabled": true, "last_login_at": "..."}}`
+→ `200 {"requires_2fa": true}` when 2FA is on and no code was sent
+→ `401 {"error": "Email ou mot de passe incorrect."}` for an unknown email, a wrong password, an inactive account **and** a locked account (5 failures → 15 min lock). The same message for all of them, so nobody can find out which emails exist.
+→ `401 {"error": "Code de vérification invalide."}` for a wrong 2FA code (it counts as a failure).
+
+| Endpoint | Body | Response |
+|---|---|---|
+| `POST /auth/refresh` (send the **refresh** token) | — | `{"access_token": "..."}` |
+| `POST /auth/logout` | `{"refresh_token": "..."}` (optional) | `{"message": "Déconnecté."}`. Both tokens stop working. |
+| `GET /auth/me` | — | the `admin` object |
+| `POST /auth/2fa/setup` | — | `{"secret": "...", "provisioning_uri": "otpauth://...", "qr_code_svg": "data:image/svg+xml;base64,..."}`. `409` if already on. |
+| `POST /auth/2fa/verify` | `{"code": "123456"}` | `{"totp_enabled": true}` |
+| `POST /auth/2fa/disable` | `{"password": "...", "code": "123456"}` | `{"totp_enabled": false}` |
+
+Access tokens last 15 minutes, refresh tokens 7 days.
+
+### Donations
+
+`GET /donations?date_from=2026-12-01&date_to=2026-12-31&status=confirmed&method=orange&reference=DON-...&min_amount=1000&max_amount=50000&limit=50&before=<id>`
+
+All filters are optional. Dates are Cameroon days. `limit` is at most 100.
+```json
+{
+  "items": [{
+    "id": 42, "reference": "DON-20261222-AB12CD", "amount": 5000, "currency": "XAF",
+    "method": "orange", "status": "confirmed", "phone": "6XX XX XX 45",
+    "donor_name": "Awa Bello", "anonymous": false, "name_hidden": false,
+    "hidden_by_admin_id": null, "public_name": "Awa Bello",
+    "created_at": "2026-12-22T09:15:00+00:00", "confirmed_at": "2026-12-22T09:15:40+00:00"
+  }],
+  "next_before": 41
+}
+```
+Admins see the real name, even for anonymous donors (`anonymous: true`); `public_name` is what the website shows. Phones are always masked.
+
+| Endpoint | Role | Response |
+|---|---|---|
+| `GET /donations/<id>` | any | one donation, as above; `404` if missing |
+| `PATCH /donations/<id>/hide-name` | admin | the donation with `name_hidden: true`. The public list now shows "Anonyme". |
+| `PATCH /donations/<id>/unhide-name` | admin | the donation with `name_hidden: false` |
+| `GET /donations/export.csv?date_from=...&date_to=...` | any | CSV file (UTF-8, Excel-friendly). Both dates required, at most 1 year (`400` otherwise). Columns: `id, reference, created_at, confirmed_at, amount, currency, method, status, phone, donor_name, anonymous, name_hidden`. |
+
+### Stats, settings, audit, admins
+
+`GET /stats` (any role), read from the daily totals:
+```json
+{
+  "today": {"date": "2026-12-22", "total_amount": 11500, "donor_count": 2},
+  "yesterday": {"date": "2026-12-21", "total_amount": 2000, "donor_count": 1},
+  "this_month": {"from": "2026-12-01", "total_amount": 227000, "donor_count": 34},
+  "all_time": {"total_amount": 227000, "donor_count": 34},
+  "by_method_this_month": {"orange": {"total_amount": 120000, "donor_count": 18}, "mtn": {...}, "paypal": {...}},
+  "last_30_days": [{"date": "2026-11-23", "total_amount": 0, "donor_count": 0}, ...]
+}
+```
+
+| Endpoint | Role | Body | Response |
+|---|---|---|---|
+| `GET /settings` | any | — | `{"daily_goal": 50000}` |
+| `PUT /settings` | admin | `{"daily_goal": 60000}` (1 000 – 100 000 000) | `{"daily_goal": 60000}` |
+| `GET /audit-logs?admin_id=1&action=login_failed&limit=50&before=<id>` | admin | — | `{"items": [{"id", "admin_id", "action", "target_type", "target_id", "details", "ip_address", "created_at"}], "next_before"}` |
+| `GET /admins` | admin | — | `{"items": [admin, ...]}` |
+| `POST /admins` | admin | `{"email", "password", "role"}` | `201` + admin; `409` if the email exists |
+| `PATCH /admins/<id>` | admin | `{"role": "viewer"}` and/or `{"is_active": false}` | admin; `400` if you try it on yourself |
+
+**Audit log:** logins (success and failure), lockouts, logouts, 2FA changes, hide/unhide, settings changes, CSV exports, and admin creation and changes are recorded with the IP address. Entries can't be changed or deleted, not even from code.
+
 ## Frontend (Flutter Web + Android)
 
 Start the backend first (see above). Then:
