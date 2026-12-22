@@ -29,10 +29,60 @@ abstract final class AppStrings {
   static const String placeholderComingSoon =
       'Cette page sera construite à la prochaine étape.';
 
-  // API status
-  static const String apiStatusLabel = 'Statut de l’API :';
-  static const String apiConnected = 'Connecté';
-  static const String apiChecking = 'Vérification…';
+  // Home: hero
+  static const String heroTitle = 'Faire un don';
+  static const String heroSubtitle = 'Pour nourrir les orphelins';
+  static const String heroImageLabel =
+      'Assiettes de riz chaud prêtes à être servies';
+
+  // Home: payment methods band
+  static const String payOrangeTitle = 'Orange Money';
+  static const String payOrangeText = 'Payez depuis votre compte Orange Money.';
+  static const String payMtnTitle = 'MTN Mobile Money';
+  static const String payMtnText = 'Validez le paiement sur votre téléphone.';
+  static const String payPaypalTitle = 'PayPal & Carte';
+  static const String payPaypalText = 'Depuis l’étranger, par PayPal ou carte.';
+
+  // Payment method badges (short names)
+  static const String badgeOrange = 'Orange';
+  static const String badgeMtn = 'MTN';
+  static const String badgePaypal = 'PayPal';
+
+  // Home: latest donations
+  static const String latestDonationsTitle = 'Derniers dons';
+  static const String latestDonationsSubtitle =
+      'Merci à chacun de nos donateurs, connus ou anonymes.';
+  static const String seeMore = 'Voir plus';
+  static const String noDonationsYet = 'Soyez le premier à donner !';
+  static const String loadMoreFailed =
+      'Impossible de charger plus de dons.';
+  static const String donorAvatarLabel = 'Donateur';
+  static String donationTag(String amount) => 'Don | $amount';
+  static String paidWith(String method) => 'Payé avec $method';
+
+  // Relative times
+  static const String justNow = "à l'instant";
+  static String minutesAgo(int n) => 'il y a $n min';
+  static String hoursAgo(int n) => 'il y a $n h';
+  static String daysAgo(int n) => n == 1 ? 'hier' : 'il y a $n jours';
+
+  // Home: today's total
+  static const String todayTotalTitle = 'Total du jour';
+  static String donorsToday(int n) => switch (n) {
+    0 => "Aucun donateur pour l'instant aujourd'hui",
+    1 => "1 donateur aujourd'hui",
+    _ => "$n donateurs aujourd'hui",
+  };
+  static String dailyGoal(String amount) => 'Objectif du jour : $amount';
+  static String goalProgressLabel(int percent) =>
+      '$percent % de l’objectif du jour atteint';
+  static const String goalReached =
+      'Objectif atteint ! Merci à tous les donateurs, chaque repas compte.';
+
+  // Home: recent actions
+  static const String recentActionsTitle = 'Nos dernières actions';
+  static const String recentActionsSubtitle =
+      'Ce que vos dons ont permis ces dernières semaines.';
 
   // Generic states
   static const String loading = 'Chargement…';
