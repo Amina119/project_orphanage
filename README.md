@@ -84,6 +84,7 @@ Validation errors (400) add the problem for each field:
 | 404 | Not found (or `simulate-pay` when the provider is not `fake`) |
 | 405 | Wrong HTTP method |
 | 409 | Not allowed in the donation's current state |
+| 429 | Too many donations created from the same IP (limit: 10 per minute) |
 | 500 | Server error (details are logged, never returned) |
 
 Amounts are whole FCFA (XAF). Dates are ISO 8601 in UTC (`...Z`).
@@ -111,6 +112,21 @@ Content-Type: application/json
 
 ```json
 { "id": 31, "reference": "DON-e6cf92e4994c42f08e37dbce7ef2bed1", "status": "pending" }
+```
+
+### `GET /api/donations/<reference>/status`: payment status
+
+Polled by the app while the donor confirms on their phone. Returns only the
+status: no amount, phone or name.
+
+```http
+GET /api/donations/DON-e6cf92e4994c42f08e37dbce7ef2bed1/status
+```
+
+`200 OK`
+
+```json
+{ "reference": "DON-e6cf92e4994c42f08e37dbce7ef2bed1", "status": "pending" }
 ```
 
 ### `POST /api/donations/<reference>/simulate-pay`: fake payment (development only)
@@ -200,11 +216,11 @@ flutter pub get
 ### Chrome
 
 ```powershell
-flutter run -d chrome --web-port 3000
+flutter run -d chrome --web-port 3001
 ```
 
-Use port 3000: the API only accepts browser requests from the origins
-listed in `CORS_ORIGINS` (`backend/.env`), which includes `http://localhost:3000`.
+Use a fixed port that is listed in `CORS_ORIGINS` (`backend/.env`): the API
+only accepts browser requests from those origins. The `.env` allows 3000 and 3001.
 The home page shows **Statut de l'API : Connecté** when the app reaches the API.
 
 ### Android emulator
@@ -223,7 +239,7 @@ Plain HTTP is allowed for local addresses in debug builds only
 ### Another API address
 
 ```powershell
-flutter run -d chrome --web-port 3000 --dart-define=API_BASE_URL=http://192.168.1.20:5000
+flutter run -d chrome --web-port 3001 --dart-define=API_BASE_URL=http://192.168.1.20:5000
 ```
 
 Use this for a real phone on the same Wi-Fi (your computer's IP), or for the production API.
