@@ -71,12 +71,18 @@ GoRouter createRouter({
 );
 }
 
+/// The admin area exists on the web only. Widget tests (which run on the
+/// Dart VM, not in a browser) override it to true.
+final adminAvailableProvider = Provider<bool>((ref) => kIsWeb);
+
 /// The app's single router, following the admin login state.
-/// (Tests create their own with [createRouter].)
 final routerProvider = Provider<GoRouter>((ref) {
   final auth = ValueNotifier<AuthState>(ref.read(authNotifierProvider));
   ref.listen(authNotifierProvider, (_, next) => auth.value = next);
-  final router = createRouter(auth: auth);
+  final router = createRouter(
+    auth: auth,
+    adminAvailable: ref.watch(adminAvailableProvider),
+  );
   ref.onDispose(() {
     router.dispose();
     auth.dispose();
