@@ -246,7 +246,8 @@ Every route needs `Authorization: Bearer <access_token>`. No token, a bad or exp
 ```
 → `200 {"access_token": "...", "refresh_token": "...", "admin": {"id": 1, "email": "admin@example.com", "role": "admin", "is_active": true, "totp_enabled": true, "last_login_at": "..."}}`
 → `200 {"requires_2fa": true}` when 2FA is on and no code was sent
-→ `401 {"error": "Email ou mot de passe incorrect."}` for an unknown email, a wrong password, an inactive account **and** a locked account (5 failures → 15 min lock). The same message for all of them, so nobody can find out which emails exist.
+→ `401 {"error": "Email ou mot de passe incorrect."}` for an unknown email, a wrong password or an inactive account. The same message for all of them, so nobody can find out which emails exist.
+→ `423 {"error": "Compte bloqué pendant 15 minutes. Réessayez plus tard."}` after 5 failures, and while the lock lasts. (Trade-off: this tells someone who failed 5 times that the email exists; the lock still stops password guessing.)
 → `401 {"error": "Code de vérification invalide."}` for a wrong 2FA code (it counts as a failure).
 
 | Endpoint | Body | Response |
@@ -310,6 +311,43 @@ Admins see the real name, even for anonymous donors (`anonymous: true`); `public
 | `PATCH /admins/<id>` | admin | `{"role": "viewer"}` and/or `{"is_active": false}` | admin; `400` if you try it on yourself |
 
 **Audit log:** logins (success and failure), lockouts, logouts, 2FA changes, hide/unhide, settings changes, CSV exports, and admin creation and changes are recorded with the IP address. Entries can't be changed or deleted, not even from code.
+
+## Admin dashboard (Flutter Web)
+
+The admin area lives at **`/admin`** on the website. It's built for a computer screen and also works on a tablet (768 px and wider). On the Android app, admin addresses only show "L'espace admin est disponible sur le site web".
+
+### Log in
+
+1. Create an account (see "Admin API → Setup"): `flask create-admin`, or `flask seed` for the demo accounts `admin@example.com` (admin) and `viewer@example.com` (viewer). Their passwords are printed in the terminal.
+2. Start the backend (`python run.py`) and the app (`flutter run -d chrome --web-port 3001`), then open http://localhost:3001/admin.
+3. Enter your email and password. If 2FA is on, a second screen asks for the 6-digit code.
+
+After 5 wrong attempts the account is blocked for 15 minutes, and the page says so. You're logged out automatically after **30 minutes without activity**, or when your session can't be renewed ("Session expirée").
+
+### Turn on 2FA
+
+**Mon compte → Activer la 2FA.** Scan the QR code with Google Authenticator, Authy or a similar app (or type the key shown under it), then enter a code to confirm. To turn it off, use **Désactiver**: it asks for your password and a current code. If someone loses their phone, run `flask reset-admin-2fa <email>` on the server.
+
+### Pages
+
+| Page | What it does |
+|---|---|
+| **Tableau de bord** | Today, yesterday, this month and all-time totals; a 30-day chart (hover for the amount); the split by payment method this month; today's progress toward the daily goal. Refreshes every 60 s, or with "Actualiser". |
+| **Dons** | Every donation, filtered by dates, status, method, reference and amount. The filters are part of the address, so a filtered view can be bookmarked. Badges show "Anonyme" and "Nom masqué". Click a row for the details, where admins can hide or show the donor's name on the public site. "Exporter CSV" downloads the current filters (a period of 1 year maximum). |
+| **Paramètres** | The daily goal (1 000 – 100 000 000 FCFA). |
+| **Journal d'audit** | Who did what and when, from which IP. Filters by admin and action. *Admins only.* |
+| **Administrateurs** | Add an account (with a temporary password), change a role, deactivate or reactivate. You can't change your own account here. *Admins only.* |
+| **Mon compte** | Your email and role, and 2FA. |
+
+### Roles
+
+- **Administrateur:** sees and does everything.
+- **Lecteur (viewer):** read only. Doesn't see the write buttons (hide name, save settings) or the audit log and admins pages. Even if a viewer opened them some other way, the API would refuse (403).
+
+### How the session works
+
+- The access token (15 min) is kept **in memory only**. The refresh token (7 days) is kept with `flutter_secure_storage`, so a page reload doesn't ask you to log in again. On the web this storage can't be fully protected from code running on the page; see the comment in `lib/features/admin/data/token_store.dart`.
+- When the API answers 401, the app renews the access token once and replays the request. If several requests fail together, they share a single renewal. If renewal fails, you're sent back to the login page.
 
 ## Frontend (Flutter Web + Android)
 

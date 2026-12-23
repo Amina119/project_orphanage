@@ -253,6 +253,7 @@ class _DonationFilterBarState extends State<DonationFilterBar> {
             170,
             DropdownButtonFormField<DonationStatus?>(
               initialValue: f.status,
+              isExpanded: true,
               key: ValueKey('status-${f.status}'),
               decoration: const InputDecoration(
                 labelText: AppStrings.filterStatus,
@@ -270,6 +271,7 @@ class _DonationFilterBarState extends State<DonationFilterBar> {
             200,
             DropdownButtonFormField<PaymentMethod?>(
               initialValue: f.method,
+              isExpanded: true,
               key: ValueKey('method-${f.method}'),
               decoration: const InputDecoration(
                 labelText: AppStrings.filterMethod,

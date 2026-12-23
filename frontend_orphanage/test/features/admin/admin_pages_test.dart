@@ -13,12 +13,15 @@ import 'package:frontend_orphanage/features/admin/data/token_store.dart';
 import 'package:frontend_orphanage/features/admin/presentation/admin_login_page.dart';
 import 'package:frontend_orphanage/features/admin/presentation/dashboard_page.dart';
 import 'package:frontend_orphanage/features/admin/state/auth_notifier.dart';
+import 'package:frontend_orphanage/features/donations/data/donation_providers.dart';
+import 'package:frontend_orphanage/features/home/data/home_providers.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import '../../helpers/fake_admin.dart';
+import '../../helpers/fake_donation_repository.dart';
 
 void main() {
   GoogleFonts.config.allowRuntimeFetching = false;
@@ -71,6 +74,12 @@ void main() {
     });
   });
 
+  /// The app starts on the home page: no network, no refresh ticker.
+  List<Override> publicOverrides() => [
+    donationRepositoryProvider.overrideWithValue(FakeDonationRepository()),
+    homeRefreshIntervalProvider.overrideWithValue(Duration.zero),
+  ];
+
   // ---- Pages ---------------------------------------------------------------
 
   late FakeAdminRepository adminRepo;
@@ -104,6 +113,7 @@ void main() {
         ),
         adminInactivityTimeoutProvider.overrideWithValue(Duration.zero),
         dashboardRefreshIntervalProvider.overrideWithValue(Duration.zero),
+        ...publicOverrides(),
       ],
     );
     addTearDown(container.dispose);
@@ -247,7 +257,10 @@ void main() {
     tester,
   ) async {
     final container = ProviderContainer(
-      overrides: [adminAvailableProvider.overrideWithValue(false)],
+      overrides: [
+        adminAvailableProvider.overrideWithValue(false),
+        ...publicOverrides(),
+      ],
     );
     addTearDown(container.dispose);
     await tester.pumpWidget(
