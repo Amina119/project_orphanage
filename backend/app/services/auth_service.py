@@ -1,8 +1,11 @@
 """Admin login, lockout and two-factor authentication (TOTP).
 
 Login rules:
-- One generic message for an unknown email, a wrong password, an inactive
-  or a locked account, so an attacker cannot learn which emails exist.
+- One generic message for an unknown email, a wrong password or an inactive
+  account, so an attacker cannot learn which emails exist.
+- A locked account gets its own answer (423 + ACCOUNT_LOCKED) so the admin
+  knows to wait instead of retrying. Trade-off: after 5 failures, an
+  attacker learns that the email exists; the lock still stops guessing.
 - 5 failed attempts → the account is locked for 15 minutes.
 - With 2FA enabled, the password alone is not enough: the first call
   answers {requires_2fa: true}, and the app sends the same request again
@@ -27,6 +30,7 @@ from app.utils.time import utcnow
 
 GENERIC_LOGIN_ERROR = "Email ou mot de passe incorrect."
 INVALID_TOTP = "Code de vérification invalide."
+ACCOUNT_LOCKED = "Compte bloqué pendant 15 minutes. Réessayez plus tard."
 
 # Hash checked when the email is unknown, so the answer takes as long as
 # for a real account (no timing difference revealing which emails exist).
@@ -43,8 +47,9 @@ def find_by_email(email: str) -> Admin | None:
     ).scalar_one_or_none()
 
 
-def _register_failure(admin: Admin, reason: str) -> None:
-    """Count a failed attempt; lock the account at the limit. Commits."""
+def _register_failure(admin: Admin, reason: str) -> bool:
+    """Count a failed attempt; lock the account at the limit. Commits.
+    Returns True if this failure locked the account."""
     cfg = current_app.config
     admin.failed_login_count += 1
     audit_service.record(
@@ -64,7 +69,10 @@ def _register_failure(admin: Admin, reason: str) -> None:
             target_id=admin.id,
             details={"minutes": int(cfg["LOGIN_LOCK_DURATION"].total_seconds() // 60)},
         )
+        db.session.commit()
+        return True
     db.session.commit()
+    return False
 
 
 def authenticate(email: str, password: str, totp_code: str | None) -> Admin | None:
@@ -94,10 +102,11 @@ def authenticate(email: str, password: str, totp_code: str | None) -> Admin | No
             details={"reason": "locked"},
             commit=True,
         )
-        raise ApiError(GENERIC_LOGIN_ERROR, 401)
+        raise ApiError(ACCOUNT_LOCKED, 423)
 
     if not admin.check_password(password):
-        _register_failure(admin, "wrong_password")
+        if _register_failure(admin, "wrong_password"):
+            raise ApiError(ACCOUNT_LOCKED, 423)
         raise ApiError(GENERIC_LOGIN_ERROR, 401)
 
     if not admin.is_active:
@@ -115,7 +124,8 @@ def authenticate(email: str, password: str, totp_code: str | None) -> Admin | No
         if not totp_code:
             return None  # password OK: ask for the code (not a failure)
         if not verify_totp(admin, totp_code):
-            _register_failure(admin, "wrong_totp")
+            if _register_failure(admin, "wrong_totp"):
+                raise ApiError(ACCOUNT_LOCKED, 423)
             raise ApiError(INVALID_TOTP, 401)
 
     admin.failed_login_count = 0

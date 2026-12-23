@@ -53,14 +53,45 @@ class ApiClient {
     'Accept': 'application/json',
   };
 
-  Future<Map<String, dynamic>> get(String path, {Map<String, String>? query}) =>
-      _send('GET', path, query: query);
+  /// [headers] are added to the JSON headers (the admin area sends its
+  /// `Authorization: Bearer ...` this way).
+  Future<Map<String, dynamic>> get(
+    String path, {
+    Map<String, String>? query,
+    Map<String, String>? headers,
+  }) => _send('GET', path, query: query, headers: headers);
 
-  Future<Map<String, dynamic>> post(String path, {Object? body}) =>
-      _send('POST', path, body: body);
+  Future<Map<String, dynamic>> post(
+    String path, {
+    Object? body,
+    Map<String, String>? headers,
+  }) => _send('POST', path, body: body, headers: headers);
 
-  Future<Map<String, dynamic>> patch(String path, {Object? body}) =>
-      _send('PATCH', path, body: body);
+  Future<Map<String, dynamic>> patch(
+    String path, {
+    Object? body,
+    Map<String, String>? headers,
+  }) => _send('PATCH', path, body: body, headers: headers);
+
+  Future<Map<String, dynamic>> put(
+    String path, {
+    Object? body,
+    Map<String, String>? headers,
+  }) => _send('PUT', path, body: body, headers: headers);
+
+  /// GET returning the raw body (e.g. a CSV file). Errors are still
+  /// converted to [ApiException] from the JSON error body.
+  Future<List<int>> getBytes(
+    String path, {
+    Map<String, String>? query,
+    Map<String, String>? headers,
+  }) async {
+    final response = await _exchange('GET', path, query, null, headers);
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return response.bodyBytes;
+    }
+    throw _toException(response.statusCode, _decode(response));
+  }
 
   void close() => _http.close();
 
@@ -69,11 +100,33 @@ class ApiClient {
     String path, {
     Map<String, String>? query,
     Object? body,
+    Map<String, String>? headers,
   }) async {
+    final response = await _exchange(method, path, query, body, headers);
+    final decoded = _decode(response);
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      if (decoded is Map<String, dynamic>) return decoded;
+      throw ApiException(
+        AppStrings.errorInvalidResponse,
+        statusCode: response.statusCode,
+      );
+    }
+    throw _toException(response.statusCode, decoded);
+  }
+
+  /// Sends the request; converts network failures to [ApiException].
+  Future<http.Response> _exchange(
+    String method,
+    String path,
+    Map<String, String>? query,
+    Object? body,
+    Map<String, String>? headers,
+  ) async {
     final uri = Uri.parse(
       '$_baseUrl$path',
     ).replace(queryParameters: (query == null || query.isEmpty) ? null : query);
     final request = http.Request(method, uri)..headers.addAll(_jsonHeaders);
+    if (headers != null) request.headers.addAll(headers);
     if (body != null) request.body = jsonEncode(body);
 
     final http.Response response;
@@ -86,16 +139,7 @@ class ApiClient {
       // No network, server down, CORS refused (web), DNS failure...
       throw const ApiException(AppStrings.errorNoConnection);
     }
-
-    final decoded = _decode(response);
-    if (response.statusCode >= 200 && response.statusCode < 300) {
-      if (decoded is Map<String, dynamic>) return decoded;
-      throw ApiException(
-        AppStrings.errorInvalidResponse,
-        statusCode: response.statusCode,
-      );
-    }
-    throw _toException(response.statusCode, decoded);
+    return response;
   }
 
   /// Body as JSON, or null if empty or not JSON (e.g. a proxy's HTML page).

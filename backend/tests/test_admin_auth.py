@@ -12,6 +12,7 @@ from app.models import Admin, AuditLog
 from tests.conftest import PASSWORD
 
 GENERIC = "Email ou mot de passe incorrect."
+LOCKED = "Compte bloqué pendant 15 minutes. Réessayez plus tard."
 LOGIN = "/api/admin/auth/login"
 ME = "/api/admin/auth/me"
 
@@ -57,13 +58,14 @@ def test_inactive_admin_cannot_log_in(client, make_admin):
 
 def test_lockout_after_5_failures(client, make_admin):
     admin, _ = make_admin()
-    for _ in range(5):
-        client.post(LOGIN, json={"email": admin.email, "password": "bad-password-x"})
+    codes = [client.post(LOGIN, json={"email": admin.email, "password": "bad-password-x"})
+             .status_code for _ in range(5)]
+    assert codes == [401, 401, 401, 401, 423]  # the 5th failure locks
 
-    # Even the right password is refused while locked, with the same message.
+    # Even the right password is refused while locked.
     res = client.post(LOGIN, json={"email": admin.email, "password": PASSWORD})
-    assert res.status_code == 401
-    assert res.get_json() == {"error": GENERIC}
+    assert res.status_code == 423
+    assert res.get_json() == {"error": LOCKED}
     assert "account_locked" in actions()
 
     db.session.refresh(admin)
